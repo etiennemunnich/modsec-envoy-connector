@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **CRS_TAG `v4.31.0`.** stable-candidate passed on both arches ([run 45429825121](https://github.com/etiennemunnich/modsec-envoy-connector/actions/runs/45429825121), `workflow_dispatch`, success, `606cc5f9a49c12d8452a69e378e9ef61972e6b89`).
+- **A green stable-candidate adopts the pin.** Both arches passing opens a pull request that bumps that axis and squash-merges it when `ci-ok` is green. A failure stays an open issue. A pass that does not land the pin is retried without re-running the live suite.
 - **DM DetectionOnly honesty:** filter load rejects `SecRuleEngine` DetectionOnly / Off unless JSON `allow_detection_only: true` (parity with ext_proc `/healthz` + `--allow-detection-only`).
 - **DM missing-session symmetry:** `finish_held_response_body` fail-closes like the request twin when no session is present.
 - Docs: fail-closed-dm status off “alpha draft”; getting-started checklist uses published `v0.1.0-beta.1`; README “How it decides” covers both hops and links [fail-closed-dm.md](./docs/fail-closed-dm.md); Drop status diverge (DM **403** vs ext_proc **500**) noted; testing.md softens “alpha DM”.

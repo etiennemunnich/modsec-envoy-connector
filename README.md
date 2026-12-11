@@ -9,7 +9,7 @@ Envoy does not run ModSecurity by itself. This project offers an **early-testing
 
 Envoy alone forwards traffic to your origin, and only after the elected path allows it. Do not run both ModSec filters on one chain. Getting started and Deploy show short paths for each hop.
 
-**Status:** early testing only; early beta, not a production release. Current pre-release: `v0.1.0-beta.1`. Do not use `v0.1.0-alpha.1`: it can forward uninspected requests (a body over 4 MiB, or a body that ends in trailers). Open issues and release notes: [`CHANGELOG.md`](./CHANGELOG.md). Tested with Envoy v1.40.2, libmodsecurity v3.0.17 and CRS v4.30.0 ([`versions.lock.md`](./versions.lock.md)). DM SDK pin = `ENVOY_PIN` (`DYNAMIC_MODULES_SDK_REV`).
+**Status:** early testing only; early beta, not a production release. Current pre-release: `v0.1.0-beta.1`. Do not use `v0.1.0-alpha.1`: it can forward uninspected requests (a body over 4 MiB, or a body that ends in trailers). Open issues and release notes: [`CHANGELOG.md`](./CHANGELOG.md). Tested with Envoy v1.40.2, libmodsecurity v3.0.17 and CRS v4.31.0 ([`versions.lock.md`](./versions.lock.md)). DM SDK pin = `ENVOY_PIN` (`DYNAMIC_MODULES_SDK_REV`).
 
 ## How it decides
 

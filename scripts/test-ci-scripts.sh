@@ -14,7 +14,7 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 fails=0
 passes=0
 # Deleting a block of tests must fail too, not only a failing test.
-MIN_CHECKS=220
+MIN_CHECKS=242
 check() { # check <name> <want> <got>
   if [[ "$2" == "$3" ]]; then echo "ok   $1"; passes=$((passes + 1)); else echo "FAIL $1: want '$2', got '$3'"; fails=$((fails + 1)); fi
 }
@@ -682,6 +682,93 @@ for f in demo/scripts/lib.sh demo/scripts/trailers.sh; do
   check "port remap: ${f} calls remap_stock_ports" 0 "${ok}"
 done
 
+
+# --- bump-pin.sh -------------------------------------------------------------
+pin_tree() { # pin_tree <dir>
+  local d="$1"
+  mkdir -p "${d}/demo/scripts" "${d}/docs" "${d}/scripts" "${d}/crates/modsec-dm"
+  cat >"${d}/versions.lock.md" <<'EOF'
+ENVOY_PIN=v1.40.2
+DYNAMIC_MODULES_SDK_REV=v1.40.2
+MODSECURITY_PIN=v3.0.17
+CRS_TAG=v4.30.0
+- CRS: https://github.com/coreruleset/coreruleset/releases/tag/v4.30.0
+- Envoy: https://github.com/envoyproxy/envoy/releases/tag/v1.40.2
+EOF
+  printf '%s\n' 'PIN="${PIN:-v4.30.0}"' >"${d}/demo/scripts/install-crs.sh"
+  printf '%s\n' '# pin (v1.40.2)' 'PIN="${PIN:-v1.40.2}"' >"${d}/demo/scripts/install-envoy.sh"
+  printf '%s\n' '# pin (v3.0.17)' 'PIN="${PIN:-v3.0.17}"' >"${d}/demo/scripts/install-libmodsecurity.sh"
+  printf '%s\n' 'PIN="${MODSECURITY_PIN:-v3.0.17}"' >"${d}/scripts/install-libmodsecurity-ubuntu.sh"
+  printf '%s\n' 'Tested with Envoy v1.40.2, libmodsecurity v3.0.17 and CRS v4.30.0.' >"${d}/README.md"
+  printf '%s\n' 'Tested versions: Envoy v1.40.2, libmodsecurity v3.0.17, CRS v4.30.0.' >"${d}/docs/deploy.md"
+  cat >"${d}/docs/crs-and-envoy-limits.md" <<'EOF'
+**Pins:** Envoy `v1.40.2`, libmodsecurity `v3.0.17`, CRS `v4.30.0`
+there is no knob on Envoy `v1.40.2` to disable this.
+EOF
+  cat >"${d}/CHANGELOG.md" <<'EOF'
+## [Unreleased]
+
+### Changed
+
+- existing
+
+## [v0.1.0-beta.1]
+
+CRS `v4.30.0` stays in the released section.
+EOF
+  cat >"${d}/crates/modsec-dm/Cargo.toml" <<'EOF'
+tag = "v1.40.2"
+tag = "v1.40.2"
+EOF
+  printf '%s\n' 'source = "git+https://github.com/envoyproxy/envoy?tag=v1.40.2#abc"' >"${d}/Cargo.lock"
+}
+if "${ROOT}/scripts/bump-pin.sh" --file-ok versions.lock.md; then ok=0; else ok=1; fi
+check "bump-pin: versions.lock.md is a pin file" 0 "${ok}"
+if "${ROOT}/scripts/bump-pin.sh" --file-ok crates/ext-proc-modsec/src/main.rs; then ok=0; else ok=1; fi
+check "bump-pin: rust source is not a pin file" 1 "${ok}"
+if "${ROOT}/scripts/adopt-pin.sh" --branch-ok pin/crs-v4.31.0; then ok=0; else ok=1; fi
+check "adopt-pin: pin/crs-v4.31.0 is a pin branch" 0 "${ok}"
+if "${ROOT}/scripts/adopt-pin.sh" --branch-ok pin/evil-v1.2.3; then ok=0; else ok=1; fi
+check "adopt-pin: pin/evil-v1.2.3 is not a pin branch" 1 "${ok}"
+if "${ROOT}/scripts/adopt-pin.sh" --branch-ok pin/crs-v4.31.0-extra; then ok=0; else ok=1; fi
+check "adopt-pin: a suffix after the tag is not a pin branch" 1 "${ok}"
+rc=0
+"${ROOT}/scripts/bump-pin.sh" crs v5.0.0 >/dev/null 2>&1 || rc=$?
+check "bump-pin: crs v5.0.0 is not a stable tag" 1 "${rc}"
+
+crs_fix="${TMP}/pin-crs"
+pin_tree "${crs_fix}"
+nothing="$(BUMP_ROOT="${crs_fix}" "${ROOT}/scripts/bump-pin.sh" crs v4.30.0)"
+check "bump-pin: same CRS tag does not bump" "nothing-to-bump CRS_TAG v4.30.0" "${nothing}"
+check "bump-pin: same CRS tag leaves the lock" "CRS_TAG=v4.30.0" "$(grep -E '^CRS_TAG=' "${crs_fix}/versions.lock.md")"
+BUMP_ROOT="${crs_fix}" "${ROOT}/scripts/bump-pin.sh" crs v4.31.0 >/dev/null
+check "bump-pin: CRS lock line" "CRS_TAG=v4.31.0" "$(grep -E '^CRS_TAG=' "${crs_fix}/versions.lock.md")"
+check "bump-pin: CRS install fallback" 'PIN="${PIN:-v4.31.0}"' "$(cat "${crs_fix}/demo/scripts/install-crs.sh")"
+check "bump-pin: CRS readme sentence" "CRS v4.31.0." "$(grep -o 'CRS v4\.31\.0\.' "${crs_fix}/README.md")"
+check "bump-pin: envoy pin untouched by a CRS bump" "ENVOY_PIN=v1.40.2" "$(grep -E '^ENVOY_PIN=' "${crs_fix}/versions.lock.md")"
+grep -q 'CRS_TAG `v4.31.0`' "${crs_fix}/CHANGELOG.md" && ok=0 || ok=1
+check "bump-pin: changelog records the CRS pin" 0 "${ok}"
+grep -q 'CRS `v4.30.0` stays' "${crs_fix}/CHANGELOG.md" && ok=0 || ok=1
+check "bump-pin: released changelog section keeps the old CRS pin" 0 "${ok}"
+grep -q 'knob on Envoy `v1.40.2`' "${crs_fix}/docs/crs-and-envoy-limits.md" && ok=0 || ok=1
+check "bump-pin: CRS bump leaves the Envoy behavior sentence" 0 "${ok}"
+
+env_fix="${TMP}/pin-envoy"
+pin_tree "${env_fix}"
+BUMP_ROOT="${env_fix}" "${ROOT}/scripts/bump-pin.sh" envoy v1.40.3 >/dev/null
+check "bump-pin: ENVOY_PIN" "ENVOY_PIN=v1.40.3" "$(grep -E '^ENVOY_PIN=' "${env_fix}/versions.lock.md")"
+check "bump-pin: SDK rev moves with Envoy" "DYNAMIC_MODULES_SDK_REV=v1.40.3" "$(grep -E '^DYNAMIC_MODULES_SDK_REV=' "${env_fix}/versions.lock.md")"
+check "bump-pin: both Cargo.toml SDK tags" 2 "$(grep -c 'tag = "v1.40.3"' "${env_fix}/crates/modsec-dm/Cargo.toml")"
+grep -q 'knob on Envoy `v1.40.2`' "${env_fix}/docs/crs-and-envoy-limits.md" && ok=0 || ok=1
+check "bump-pin: Envoy behavior sentence is not rewritten" 0 "${ok}"
+grep -q 'Pins:\*\* Envoy `v1.40.3`' "${env_fix}/docs/crs-and-envoy-limits.md" || grep -q 'Envoy `v1.40.3`' "${env_fix}/docs/crs-and-envoy-limits.md" && ok=0 || ok=1
+check "bump-pin: Pins line follows the Envoy bump" 0 "${ok}"
+
+mod_fix="${TMP}/pin-modsec"
+pin_tree "${mod_fix}"
+BUMP_ROOT="${mod_fix}" "${ROOT}/scripts/bump-pin.sh" modsecurity v3.0.18 >/dev/null
+check "bump-pin: modsecurity demo fallback" "v3.0.18" "$(grep -Eo 'v3\.0\.18' "${mod_fix}/demo/scripts/install-libmodsecurity.sh" | head -1)"
+check "bump-pin: modsecurity ubuntu fallback" 'PIN="${MODSECURITY_PIN:-v3.0.18}"' "$(cat "${mod_fix}/scripts/install-libmodsecurity-ubuntu.sh")"
 
 [[ "${fails}" -eq 0 ]] || { echo "test-ci-scripts: ${fails} failed" >&2; exit 1; }
 [[ "${passes}" -ge "${MIN_CHECKS}" ]] || { echo "test-ci-scripts: only ${passes} checks ran (floor ${MIN_CHECKS})" >&2; exit 1; }

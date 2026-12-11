@@ -2,7 +2,7 @@
 
 Envoy normalizes some headers before `ext_proc` sees them. Rules that only look at those signals may not fire the way they would under a typical nginx + ModSecurity setup. This page is for early testers writing or reviewing SecRules: what ModSecurity usually sees on this path, what Envoy handles first, and how to aim custom rules.
 
-**Pins:** Envoy `v1.40.2`, libmodsecurity `v3.0.17`, CRS `v4.30.0` (see [`versions.lock.md`](../versions.lock.md)). No Envoy tip flags are claimed here.
+**Pins:** Envoy `v1.40.2`, libmodsecurity `v3.0.17`, CRS `v4.31.0` (see [`versions.lock.md`](../versions.lock.md)). No Envoy tip flags are claimed here.
 
 Fail-closed is unchanged: connector down, hang/timeout, bad rules, or ModSec/FFI `Err` → traffic must not reach origin as OK. Details: [fail-closed.md](./fail-closed.md).
 

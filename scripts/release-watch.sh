@@ -11,8 +11,12 @@
 # "new line — not tracked" and fail nothing.
 #
 # Dedupe is on recorded results, not on "an issue exists": a tag is skipped
-# once its issue has a "## ✅" result, or MAX_FAILS "## ❌" results (flakes are
-# retried until then). The issue is only created after the dispatch succeeded.
+# once its issue has a "## ✅" result and the pin is already at least that tag,
+# or a pin pull request for that tag is open, or MAX_FAILS "## ❌" results
+# (flakes are retried until then). A pass that is still newer than the pin and
+# has no open pull request dispatches stable-candidate.yml with bump_only,
+# which does not re-run the live suite. The issue is only created after the
+# dispatch succeeded.
 #
 #   ./scripts/release-watch.sh
 #   FORCE=envoy:v1.38.4 ./scripts/release-watch.sh   # also test this tag (even if
@@ -95,7 +99,23 @@ for c in ${candidates[@]+"${candidates[@]}"}; do
     counts="$(results "${issue}")"
     read -r passed failed <<<"${counts}"
     if [[ "${passed}" -gt 0 ]]; then
-      say "- ${title}: passed in #${issue}, skipped"
+      pin_now="$("${SR}" pin "${axis}")"
+      if ! newer "${tag}" "${pin_now}"; then
+        say "- ${title}: passed in #${issue}, pin is ${pin_now}, skipped"
+        continue
+      fi
+      open_pr="$(gh pr list --repo "${REPO}" --head "pin/${axis}-${tag}" --state open --json number --jq '.[].number' | head -1)"
+      if [[ -n "${open_pr}" ]]; then
+        say "- ${title}: passed in #${issue}, pin pull request #${open_pr} open, skipped"
+        continue
+      fi
+      if [[ -n "${DRY_RUN:-}" ]]; then
+        say "- ${title}: would dispatch stable-candidate.yml bump_only on ${REF} (dry run)"
+        continue
+      fi
+      gh workflow run stable-candidate.yml --repo "${REPO}" --ref "${REF}" \
+        -f component="${axis}" -f version="${tag}" -f issue="${issue}" -f bump_only=true
+      say "- ${title}: passed in #${issue} but pin is ${pin_now}; dispatched bump_only"
       continue
     fi
     if [[ "${failed}" -ge "${MAX_FAILS}" ]]; then

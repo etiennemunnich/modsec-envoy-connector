@@ -38,7 +38,7 @@ Local twin: `DEPLOY=dm ./demo/scripts/up.sh` then `smoke-dm.sh` + `fail-closed-d
 
 The local demo ([getting-started.md](./getting-started.md)) wires ext_proc by default; `DEPLOY=dm ./demo/scripts/up.sh` exercises the DM path. First published `.so` tag was `v0.1.0-alpha.4`; beta artifacts keep shipping connector **and** `.so` in the same image/tarball. CatchUnwind covers Rust panics only; native libmodsecurity faults share Envoy’s address space. Document which hop you run when filing issues.
 
-Tested versions are in [`versions.lock.md`](../versions.lock.md): Envoy v1.40.2, libmodsecurity v3.0.17, CRS v4.30.0. Other versions are tested weekly ([testing.md](./testing.md#workflows)) but are not supported.
+Tested versions are in [`versions.lock.md`](../versions.lock.md): Envoy v1.40.2, libmodsecurity v3.0.17, CRS v4.31.0. Other versions are tested weekly ([testing.md](./testing.md#workflows)) but are not supported.
 
 ## 1. Get the connector
 
