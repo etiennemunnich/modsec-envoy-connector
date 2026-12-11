@@ -86,7 +86,8 @@ CI-side checks, offline: `./scripts/check-pins.sh`, `./scripts/check-workflows.s
 | `e2e-lab` | weekly (Mon 05:47 UTC), dispatch | BUFFERED_PARTIAL, NONE and the two asymmetric body modes | issue `e2e-lab: failing cells` |
 | `crs-full` | monthly (7th, 03:41 UTC), dispatch | `go-ftw.sh full` in BUFFERED, STREAMED, FULL_DUPLEX_STREAMED | issue `crs-full: go-ftw failing` |
 | `release-watch` | daily 05:17 UTC, dispatch | lists stable releases of each axis; the latest stable **and** the top patch of the pinned line, when newer than the pin, each get a `stable-candidate` dispatch; newer release lines the patterns do not cover are flagged; a tag is retested until its issue records a result | issue `stable-candidate: <axis> <tag>`; its own failures: `release-watch: failing` |
-| `stable-candidate` | dispatch (by `release-watch` or by hand) | that axis at the candidate, the others at their pins: smoke, fail-closed, fail-modes, hop-trace, go-ftw smoke | comment on the candidate issue |
+| `stable-candidate` | dispatch (by `release-watch` or by hand; `bump_only` skips the live run) | that axis at the candidate, the others at their pins: smoke, fail-closed, fail-modes, hop-trace, go-ftw smoke. A pass newer than the pin opens a pull request that bumps it | comment on the candidate issue; pin pull request |
+| `adopt-pin` | `ci` completed on a `pin/<axis>-<tag>` branch | squash-merge that pull request when the diff is only the pin file list and the lock line matches the branch | merged pull request |
 | `stable-window` | weekly (Mon 04:23 UTC), dispatch | the last 3 stables of each axis, plus the CRS LTS when outside that window, one axis moved per cell; libmodsecurity below v3.0.13 is skipped | issue `stable-window: failing cells` |
 | `stable-one-year` | dispatch only | stables from the last ~12 months, one axis at a time by default ([`versions.one-year.yaml`](../versions.one-year.yaml), [`scripts/one-year-matrix.sh`](../scripts/one-year-matrix.sh)); a Cartesian product needs `confirm_cartesian=yes` | issue `stable-one-year: failing cells` |
 | `ash` | PRs touching workflows, ASH config, Rust, scripts, demo, tools, packaging or dependencies; weekly (Mon 03:11 UTC); dispatch | [ASH](#security-scan-ash), report-only | artifact `ash-results`; on `main`, issue `ash: failing` |
@@ -123,7 +124,7 @@ A schedule is proven only by a run with `event=schedule` (read with `gh run view
 | `ash` | `11 3 * * 1` | — |
 | `crs-full` | `41 3 7 * *` | — |
 
-Candidates never bump anything. After a green `stable-candidate`, edit `versions.lock.md` and the offline fallback in that axis's install script (which `pin-check` compares) in a pull request; `ci` is the gate.
+A green `stable-candidate` opens a pull request that bumps that axis in `versions.lock.md`, the install-script fallback `pin-check` compares, and the sentences that quote the current pin. `adopt-pin` squash-merges it when `ci-ok` is green. A candidate that is not newer than the pin is recorded and does not open a pull request. An Envoy bump also moves `DYNAMIC_MODULES_SDK_REV` and the `modsec-dm` SDK tag; if that does not compile, `ci` stays red and the pull request stays open.
 
 ## Security scan (ASH)
 
