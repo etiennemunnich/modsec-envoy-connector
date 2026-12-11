@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- **Lockfile: `serde_json` 1.0.157, `serde` 1.0.230, `pin-project-lite` 0.2.19.** Clears RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 (`serde_json` 1.0.154) and the yanked crates `serde` / `serde_core` / `serde_derive` 1.0.229 and `pin-project-lite` 0.2.17 that `cargo deny` rejects.
 - **`observability_mode` no longer silently disables enforcement (ext_proc).** A `ProcessingRequest` with `observability_mode` set was skipped with no answer; Envoy does not wait for answers in that mode, so one YAML flip turned the filter into an uninspected path to origin. The connector now fails closed (`ImmediateResponse` **500**, details `modsec_fail_closed`) on any observability-mode message.
 - **Container image no longer binds `0.0.0.0`.** The published ENTRYPOINT passed `--listen 0.0.0.0:18081 --metrics-listen 0.0.0.0:18082`, which the `v0.1.0-beta.1` bind gate refuses at boot. The image now keeps the binary's loopback defaults (`127.0.0.1`); a non-loopback bind requires the explicit operator opt-in `--listen-public` / `EXT_PROC_LISTEN_PUBLIC=1`. [deploy.md](./docs/deploy.md) gains mesh / `NetworkPolicy` guidance for the gRPC and metrics ports.
 - **Rule-supplied redirect URLs are validated.** An intervention `url` containing CR, LF or NUL is rejected as an engine error (both hops fail closed) instead of being copied into a `Location` header.
